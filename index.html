@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>jQuery & AJAX To-Do App</title>
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8f9fa; }
+    .completed { text-decoration: line-through; opacity: 0.6; }
+  </style>
+</head>
+<body>
+  <div class="container py-5">
+    <div class="row justify-content-center">
+      <div class="col-md-6">
+        <div class="card shadow-sm">
+          <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">My To-Do List</h4>
+          </div>
+          <div class="card-body">
+            <div class="input-group mb-3">
+              <input type="text" id="taskInput" class="form-control" placeholder="Add a new task...">
+              <button class="btn btn-primary" id="addBtn">Add</button>
+            </div>
+            <ul class="list-group" id="taskList"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- jQuery & Bootstrap JS -->
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    $(function() {
+      const $taskInput = $('#taskInput');
+      const $addBtn     = $('#addBtn');
+      const $taskList   = $('#taskList');
+
+      function loadTasks() {
+        $.getJSON('tasks.php', function(tasks) {
+          $taskList.empty();
+          tasks.forEach(task => {
+            const liClass = task.completed == 1 ? 'completed' : '';
+            const icon    = task.completed == 1 ? 'bi-arrow-counterclockwise' : 'bi-check-lg';
+            const $li = $(
+              `<li class="list-group-item d-flex justify-content-between align-items-center ${liClass}" data-id="${task.id}">
+                <span>${task.task}</span>
+                <div>
+                  <button class="btn btn-sm btn-success me-2 toggle-btn">
+                    <i class="bi ${icon}"></i>
+                  </button>
+                  <button class="btn btn-sm btn-danger delete-btn">
+                    <i class="bi bi-trash"></i>
+                  </button>
+                </div>
+              </li>`
+            );
+            $taskList.append($li);
+          });
+        });
+      }
+
+      function addTask(text) {
+        $.post('tasks.php', { task: text }, function() {
+          loadTasks();
+        });
+      }
+
+      function updateTask(id, completed) {
+        $.ajax({
+          url: 'tasks.php',
+          type: 'PUT',
+          data: $.param({ id: id, completed: completed }),
+          success: loadTasks
+        });
+      }
+
+      function deleteTask(id) {
+        $.ajax({
+          url: 'tasks.php',
+          type: 'DELETE',
+          data: $.param({ id: id }),
+          success: loadTasks
+        });
+      }
+
+      $addBtn.click(() => {
+        const text = $taskInput.val().trim();
+        if (!text) return;
+        addTask(text);
+        $taskInput.val('').focus();
+      });
+
+      $taskList.on('click', '.toggle-btn', function() {
+        const $li = $(this).closest('li');
+        const id  = $li.data('id');
+        const completed = $li.hasClass('completed') ? 0 : 1;
+        updateTask(id, completed);
+      });
+
+      $taskList.on('click', '.delete-btn', function() {
+        const id = $(this).closest('li').data('id');
+        deleteTask(id);
+      });
+
+      // Initial load
+      loadTasks();
+    });
+  </script>
